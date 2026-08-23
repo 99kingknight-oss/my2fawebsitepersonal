@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keystone</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<style>
+  :root{
+    /* shared tokens */
+    --gold:#b8912f; --gold-2:#caa544; --accent:#0d9488; --danger:#c0392b; --radius:16px;
+    --mono:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    /* LIGHT theme (default) */
+    --bg:#f6f4ef; --bg2:#ffffff; --panel:#ffffff; --panel-2:#f2efe8; --line:#e2ddd2;
+    --ink:#1c1e22; --muted:#6b7280; --code:#8a6d1f; --ring:#b8912f;
+    --grad-1:#ece8df; --grad-2:#f6f4ef;
+  }
+  html[data-theme="dark"]{
+    --gold:#c9a24b; --gold-2:#e6c877; --accent:#5eead4; --danger:#f38a8a;
+    --bg:#0a0b0f; --bg2:#0f1219; --panel:#12151d; --panel-2:#171b25; --line:#232936;
+    --ink:#eef1f6; --muted:#7f8a9c; --code:#e6c877; --ring:#e6c877;
+    --grad-1:#161b26; --grad-2:#14181f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:
+      radial-gradient(900px 500px at 15% -10%,var(--grad-1),transparent),
+      radial-gradient(700px 500px at 100% 0%,var(--grad-2),transparent),
+      var(--bg);
+    color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased}
+  ::selection{background:var(--gold);color:var(--bg2)}
+
+  /* ---- Login gate ---- */
+  #gate{position:fixed;inset:0;display:grid;place-items:center;z-index:50;
+    background:radial-gradient(700px 500px at 50% 20%,var(--grad-1),var(--bg))}
+  .gatebox{width:min(400px,92vw);text-align:center;padding:8px}
+  .mark{width:56px;height:56px;margin:0 auto 22px;position:relative}
+  .mark svg{display:block}
+  .gatebox h1{font-family:var(--serif);font-weight:600;letter-spacing:.5px;font-size:1.9rem;margin:0 0 4px}
+  .gatebox .tag{color:var(--muted);font-size:.82rem;letter-spacing:.22em;text-transform:uppercase;margin-bottom:26px}
+  .field{text-align:left;margin-bottom:14px}
+  .field label{display:block;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  input{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+    padding:12px 14px;border-radius:11px;font-size:.95rem;font-family:var(--mono)}
+  input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,75,.15)}
+  .btn{cursor:pointer;font-family:var(--sans);font-weight:600;border-radius:11px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--ink);padding:12px 16px;font-size:.9rem;transition:.16s;width:100%}
+  .btn:hover{border-color:var(--gold)}
+  .btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold-2));color:#fff;border:none;font-weight:700;margin-top:6px}
+  .gate-err{color:var(--danger);font-size:.8rem;min-height:18px;margin-top:12px}
+
+  /* ---- App ---- */
+  #app{display:none;max-width:940px;margin:0 auto;padding:26px 20px 60px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .brand{display:flex;align-items:center;gap:13px}
+  .brand .bm{width:34px;height:34px}
+  .brand .nm{font-family:var(--serif);font-size:1.35rem;letter-spacing:.4px}
+  .brand .nm small{display:block;font-family:var(--sans);font-size:.62rem;letter-spacing:.24em;
+    text-transform:uppercase;color:var(--gold);margin-top:-2px}
+  .lock{font-size:.75rem;color:var(--muted);border:1px solid var(--line);padding:7px 12px;border-radius:99px;
+    cursor:pointer;transition:.16s}
+  .lock:hover{border-color:var(--gold);color:var(--ink)}
+  .lede{color:var(--muted);max-width:62ch;margin:14px 0 26px;font-size:.92rem}
+  .lede b{color:var(--ink);font-weight:600}
+
+  .grid{display:grid;grid-template-columns:1fr;gap:20px}
+  @media(min-width:780px){.grid{grid-template-columns:1.08fr 1fr}}
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(201,162,75,.5),transparent)}
+  .card h2{margin:0 0 4px;font-family:var(--serif);font-weight:600;font-size:1.15rem}
+  .card .csub{color:var(--muted);font-size:.78rem;margin:0 0 16px}
+  label.fl{display:block;font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:16px 0 7px}
+  select{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+    padding:11px 12px;border-radius:10px;font-family:var(--mono);font-size:.9rem}
+  select:focus{outline:none;border-color:var(--gold)}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .hint{font-size:.73rem;color:var(--muted);margin-top:7px}
+
+  .code-wrap{text-align:center;margin:22px 0 4px}
+  .code{font-family:var(--mono);font-size:clamp(2.4rem,9vw,3.5rem);font-weight:600;letter-spacing:.14em;
+    color:var(--code);user-select:all}
+  .code.dim{color:var(--muted);opacity:.5}
+  .ring{position:relative;width:66px;height:66px;margin:16px auto 2px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .t{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:1rem;color:var(--muted)}
+  .status{min-height:18px;font-size:.78rem;color:var(--muted);text-align:center;margin-top:10px;letter-spacing:.02em}
+  .status.ok{color:var(--accent)}.status.err{color:var(--danger)}
+  .btnrow{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .btnrow .btn{width:auto;flex:1}
+
+  .acct{display:flex;align-items:center;gap:13px;padding:13px;border:1px solid var(--line);
+    border-radius:12px;background:var(--panel-2);margin-top:11px}
+  .acct .meta{flex:1;min-width:0}
+  .acct .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem}
+  .acct .iss{font-size:.72rem;color:var(--muted);margin-top:1px}
+  .acct .otp{font-family:var(--mono);font-size:1.3rem;color:var(--code);letter-spacing:.08em;cursor:pointer}
+  .acct .mini svg{transform:rotate(-90deg);display:block}
+  .del{padding:7px 9px;font-size:.78rem;width:auto;background:transparent;border-color:var(--line)}
+  .empty{color:var(--muted);font-size:.85rem;text-align:center;padding:22px 0}
+
+  .badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+  .badge{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+    border:1px solid var(--line);padding:6px 12px;border-radius:99px}
+  footer{color:var(--muted);font-size:.76rem;margin-top:26px;line-height:1.7}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--gold);color:#fff;padding:10px 18px;border-radius:99px;font-size:.85rem;font-weight:700;
+    opacity:0;pointer-events:none;transition:.25s;z-index:60}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN GATE ============ -->
+<div id="gate">
+  <div class="gatebox">
+    <div class="mark">
+      <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+        <path d="M28 4 L48 16 V40 L28 52 L8 40 V16 Z" stroke="#c9a24b" stroke-width="2" opacity=".55"/>
+        <path d="M28 15 l11 6.5 v13 L28 41 l-11-6.5 v-13 Z" fill="#c9a24b" opacity=".12"/>
+        <path d="M28 15 l11 6.5 v13 L28 41 l-11-6.5 v-13 Z" stroke="var(--gold-2)" stroke-width="1.6"/>
+        <circle cx="28" cy="28" r="3.4" fill="var(--gold-2)"/>
+      </svg>
+    </div>
+    <h1>Keystone</h1>
+    <div class="tag">Private Authenticator</div>
+    <div class="field">
+      <label for="u">Username</label>
+      <input id="u" autocomplete="username" spellcheck="false" autocapitalize="off">
+    </div>
+    <div class="field">
+      <label for="p">Password</label>
+      <input id="p" type="password" autocomplete="current-password">
+    </div>
+    <button class="btn gold" id="unlock">Unlock</button>
+    <div class="gate-err" id="gerr"></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <svg class="bm" width="34" height="34" viewBox="0 0 56 56" fill="none">
+        <path d="M28 15 l11 6.5 v13 L28 41 l-11-6.5 v-13 Z" fill="#c9a24b" opacity=".12"/>
+        <path d="M28 15 l11 6.5 v13 L28 41 l-11-6.5 v-13 Z" stroke="var(--gold-2)" stroke-width="1.6"/>
+        <circle cx="28" cy="28" r="3.4" fill="var(--gold-2)"/>
+      </svg>
+      <div class="nm">Keystone<small>Private Authenticator</small></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div class="lock" id="theme">☀ Light</div>
+      <div class="lock" id="lock">Lock ↩</div>
+    </div>
+  </div>
+
+  <p class="lede">Time-based 2FA codes generated <b>entirely on this device</b>. No secret ever leaves the page, nothing is sent to a server, and the tool works fully offline.</p>
+
+  <div class="grid">
+    <!-- Generator -->
+    <section class="card">
+      <h2>Generate a code</h2>
+      <p class="csub">Paste a Base32 secret or an otpauth:// link.</p>
+
+      <label class="fl" for="secret">Secret key</label>
+      <input id="secret" placeholder="JBSWY3DPEHPK3PXP" autocomplete="off" spellcheck="false" style="font-family:var(--mono)">
+      <div class="hint">Paste an <code>otpauth://</code> URI to auto-fill every field.</div>
+
+      <div class="row">
+        <div><label class="fl" for="digits">Digits</label>
+          <select id="digits"><option>6</option><option>7</option><option>8</option></select></div>
+        <div><label class="fl" for="period">Period</label>
+          <select id="period"><option>30</option><option>60</option></select></div>
+        <div><label class="fl" for="algo">Algorithm</label>
+          <select id="algo"><option>SHA1</option><option>SHA256</option><option>SHA512</option></select></div>
+      </div>
+
+      <div class="code-wrap">
+        <div id="code" class="code dim">– – –  – – –</div>
+        <div class="ring">
+          <svg width="66" height="66"><circle cx="33" cy="33" r="28" stroke="var(--line)" stroke-width="4" fill="none"/>
+            <circle id="ringp" cx="33" cy="33" r="28" stroke="var(--ring)" stroke-width="4" fill="none"
+              stroke-linecap="round"/></svg>
+          <div class="t" id="secs">–</div>
+        </div>
+      </div>
+      <div id="status" class="status"></div>
+
+      <div class="btnrow">
+        <button class="btn gold" id="copy">Copy code</button>
+        <button class="btn" id="save">Save account</button>
+        <button class="btn" id="demo">Demo</button>
+      </div>
+    </section>
+
+    <!-- Vault -->
+    <section class="card">
+      <h2>Your vault</h2>
+      <p class="csub">Saved to this browser only. Codes below refresh live.</p>
+      <div id="list"><div class="empty">Your vault is empty.</div></div>
+      <div class="btnrow"><button class="btn del" id="clear">Clear vault</button></div>
+    </section>
+  </div>
+
+  <div class="badges">
+    <span class="badge">RFC 6238</span>
+    <span class="badge">Client-side</span>
+    <span class="badge">Offline</span>
+    <span class="badge">No tracking</span>
+  </div>
+
+  <footer>
+    Compatible with any RFC 6238 service — Google Authenticator, Authy, 1Password and others.<br>
+    Note: the unlock screen keeps casual visitors out, but a browser-side password is not strong protection. For real privacy, keep this file local or place it behind hosting-level access control.
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= THEME ================= */
+(function(){
+  const saved=localStorage.getItem("ks_theme")||"light";
+  applyTheme(saved);
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme",t);
+    localStorage.setItem("ks_theme",t);
+    const b=document.getElementById("theme");
+    if(b) b.textContent = t==="dark" ? "☾ Dark" : "☀ Light";
+  }
+  document.getElementById("theme").onclick=()=>{
+    const cur=document.documentElement.getAttribute("data-theme");
+    applyTheme(cur==="dark"?"light":"dark");
+  };
+})();
+
+/* ================= LOGIN GATE ================= */
+/* NOTE: client-side check only. Anyone who opens the source can read these.
+   It deters casual access; it is NOT real security. */
+const CREDS={user:"smartfoxadmin",pass:"T9$kZ7vqLm2!Wp4X"};
+const gate=document.getElementById("gate"),app=document.getElementById("app");
+function unlock(){
+  const u=document.getElementById("u").value.trim();
+  const p=document.getElementById("p").value;
+  if(u===CREDS.user && p===CREDS.pass){
+    sessionStorage.setItem("ks_ok","1");
+    gate.style.display="none"; app.style.display="block"; tick();
+  }else{
+    document.getElementById("gerr").textContent="Incorrect username or password.";
+  }
+}
+document.getElementById("unlock").onclick=unlock;
+document.getElementById("p").addEventListener("keydown",e=>{if(e.key==="Enter")unlock();});
+document.getElementById("u").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("p").focus();});
+document.getElementById("lock").onclick=()=>{sessionStorage.removeItem("ks_ok");location.reload();};
+if(sessionStorage.getItem("ks_ok")==="1"){gate.style.display="none";app.style.display="block";}
+
+/* ================= TOTP CORE (RFC 6238) ================= */
+const B32="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function base32ToBytes(s){
+  s=s.replace(/=+$/,"").replace(/\s+/g,"").toUpperCase();
+  let bits="",out=[];
+  for(const c of s){const v=B32.indexOf(c);if(v<0)throw new Error("Invalid Base32 character: "+c);
+    bits+=v.toString(2).padStart(5,"0");}
+  for(let i=0;i+8<=bits.length;i+=8)out.push(parseInt(bits.slice(i,i+8),2));
+  return new Uint8Array(out);
+}
+async function hmac(algo,key,msg){
+  const map={SHA1:"SHA-1",SHA256:"SHA-256",SHA512:"SHA-512"};
+  const k=await crypto.subtle.importKey("raw",key,{name:"HMAC",hash:map[algo]},false,["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC",k,msg));
+}
+async function totp(secret,{digits=6,period=30,algo="SHA1",time=Date.now()}={}){
+  const key=base32ToBytes(secret);
+  let counter=Math.floor(time/1000/period);
+  const msg=new Uint8Array(8);
+  for(let i=7;i>=0;i--){msg[i]=counter&0xff;counter=Math.floor(counter/256);}
+  const h=await hmac(algo,key,msg);
+  const off=h[h.length-1]&0x0f;
+  const bin=((h[off]&0x7f)<<24)|(h[off+1]<<16)|(h[off+2]<<8)|h[off+3];
+  return (bin%10**digits).toString().padStart(digits,"0");
+}
+function parseOtpauth(uri){
+  const u=new URL(uri);
+  if(u.protocol!=="otpauth:")throw new Error("Not an otpauth URI");
+  const label=decodeURIComponent(u.pathname.replace(/^\/\/totp\//,"").replace(/^\//,""));
+  const p=u.searchParams;
+  return{secret:(p.get("secret")||"").toUpperCase(),digits:+(p.get("digits")||6),
+    period:+(p.get("period")||30),algo:(p.get("algorithm")||"SHA1").toUpperCase(),
+    issuer:p.get("issuer")||label.split(":")[0]||"",
+    account:label.includes(":")?label.split(":")[1]:label};
+}
+
+/* ================= UI ================= */
+const $=id=>document.getElementById(id);
+const secretEl=$("secret"),digitsEl=$("digits"),periodEl=$("period"),algoEl=$("algo");
+const codeEl=$("code"),secsEl=$("secs"),ringEl=$("ringp"),statusEl=$("status");
+const CIRC=2*Math.PI*28; ringEl.setAttribute("stroke-dasharray",CIRC.toFixed(1));
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1600);}
+function status(m,c=""){statusEl.textContent=m;statusEl.className="status "+c;}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+secretEl.addEventListener("input",()=>{
+  const v=secretEl.value.trim();
+  if(v.startsWith("otpauth://")){
+    try{const c=parseOtpauth(v);
+      secretEl.value=c.secret;
+      digitsEl.value=[6,7,8].includes(c.digits)?c.digits:6;
+      periodEl.value=[30,60].includes(c.period)?c.period:30;
+      algoEl.value=["SHA1","SHA256","SHA512"].includes(c.algo)?c.algo:"SHA1";
+      secretEl.dataset.issuer=c.issuer;secretEl.dataset.account=c.account;
+      toast("Imported "+(c.issuer||"account"));
+    }catch(e){status(e.message,"err");}
+  }
+});
+
+let last="";
+async function tick(){
+  const period=+periodEl.value,now=Date.now();
+  const remain=period-((now/1000)%period);
+  secsEl.textContent=Math.ceil(remain);
+  ringEl.setAttribute("stroke-dashoffset",(CIRC*(1-remain/period)).toFixed(1));
+  const secret=secretEl.value.trim();
+  if(!secret){codeEl.textContent="– – –  – – –";codeEl.className="code dim";
+    if(!statusEl.textContent)status("Enter a secret to begin");}
+  else{try{
+      const code=await totp(secret,{digits:+digitsEl.value,period,algo:algoEl.value});
+      codeEl.textContent=code.replace(/(\d{3})(\d+)/,"$1  $2");codeEl.className="code";
+      status("Live · refreshes every "+period+"s","ok");last=code;
+    }catch(e){codeEl.textContent="error";codeEl.className="code dim";status(e.message,"err");}}
+  await renderVault(now);
+}
+
+const KEY="keystone.vault";
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}};
+const save=a=>localStorage.setItem(KEY,JSON.stringify(a));
+
+$("save").onclick=()=>{
+  const secret=secretEl.value.trim();
+  if(!secret){status("Enter a secret first.","err");return;}
+  try{base32ToBytes(secret);}catch(e){status(e.message,"err");return;}
+  const list=load();
+  list.push({name:secretEl.dataset.account||"Account "+(list.length+1),
+    issuer:secretEl.dataset.issuer||"",secret,digits:+digitsEl.value,period:+periodEl.value,algo:algoEl.value});
+  save(list);toast("Saved to vault");
+  secretEl.value="";delete secretEl.dataset.issuer;delete secretEl.dataset.account;
+};
+$("clear").onclick=()=>{if(load().length&&confirm("Remove all saved accounts?")){save([]);toast("Vault cleared");}};
+
+async function renderVault(now){
+  const list=load(),el=$("list");
+  if(!list.length){el.innerHTML='<div class="empty">Your vault is empty.</div>';return;}
+  const rows=await Promise.all(list.map(async(a,i)=>{
+    let code="------";try{code=await totp(a.secret,{digits:a.digits,period:a.period,algo:a.algo,time:now});}catch{}
+    const remain=a.period-((now/1000)%a.period),circ=2*Math.PI*10,off=circ*(1-remain/a.period);
+    return `<div class="acct">
+      <div class="meta"><div class="name">${esc(a.name)}</div>
+        <div class="iss">${esc(a.issuer||"TOTP")} · ${a.digits} digits · ${a.algo}</div></div>
+      <div class="otp" data-c="${code}" title="Click to copy">${code.replace(/(\d{3})(\d+)/,"$1 $2")}</div>
+      <div class="mini"><svg width="26" height="26"><circle cx="13" cy="13" r="10" stroke="var(--line)" stroke-width="3" fill="none"/>
+        <circle cx="13" cy="13" r="10" stroke="var(--ring)" stroke-width="3" fill="none" stroke-linecap="round"
+          stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg></div>
+      <button class="btn del" data-del="${i}">✕</button></div>`;
+  }));
+  el.innerHTML=rows.join("");
+  el.querySelectorAll(".otp").forEach(o=>o.onclick=()=>{navigator.clipboard.writeText(o.dataset.c);toast("Copied");});
+  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const l=load();l.splice(+b.dataset.del,1);save(l);toast("Removed");});
+}
+
+$("copy").onclick=()=>{const c=codeEl.textContent.replace(/\s/g,"");
+  if(/^\d+$/.test(c)){navigator.clipboard.writeText(c);toast("Code copied");}else status("No code to copy yet.","err");};
+$("demo").onclick=()=>{secretEl.value="JBSWY3DPEHPK3PXP";digitsEl.value=6;periodEl.value=30;algoEl.value="SHA1";toast("Demo secret loaded");};
+
+setInterval(()=>{if(app.style.display==="block")tick();},1000);
+</script>
+</body>
+</html>
